@@ -50,7 +50,8 @@ RDEPEND="
 	mate? ( >=mate-base/mate-panel-1.20.0 )
 	pulseaudio? ( media-libs/libpulse )
 	wayland? ( dev-libs/wayland )
-	xfce? ( >=xfce-base/xfce4-panel-4.12 )
+	xfce? ( >=xfce-base/xfce4-panel-4.12
+		xfce-base/libxfce4ui )
 "
 DEPEND="${RDEPEND}"
 
