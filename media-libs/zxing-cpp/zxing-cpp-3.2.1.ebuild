@@ -38,16 +38,16 @@ RDEPEND="
 	>=media-libs/zint-2.16.0:=
 	python? ( ${PYTHON_DEPS} )
 "
-DEPEND="${RDEPEND}
-	dev-libs/stb
+DEPEND="
+	${RDEPEND}
+	tools? ( dev-libs/stb )
+	test? ( dev-libs/stb )
 "
 BDEPEND="
 	doc? ( app-text/doxygen[dot] )
 	python? (
 		${DISTUTILS_DEPS}
-		$(python_gen_cond_dep '
-			>=dev-python/nanobind-2.11.0[${PYTHON_USEDEP}]
-		')
+		>=dev-python/nanobind-2.11.0[${PYTHON_USEDEP}]
 	)
 	test? (
 		dev-cpp/gtest
@@ -55,7 +55,7 @@ BDEPEND="
 		python? (
 			dev-python/numpy[${PYTHON_USEDEP}]
 			dev-python/pillow[${PYTHON_USEDEP}]
-			media-libs/opencv[python]
+			media-libs/opencv[${PYTHON_USEDEP},python]
 		)
 	)
 	tools? (
