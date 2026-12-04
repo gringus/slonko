@@ -11,9 +11,9 @@ RUST_MIN_VER=1.95
 
 CRATES="
 	aead@0.6.1
-	aes-gcm@0.11.1
 	aes@0.9.4
-	anyhow@1.0.104
+	aes-gcm@0.11.1
+	anyhow@1.0.105
 	arc-swap@1.9.5
 	atomic-waker@1.1.2
 	base64@0.22.1
@@ -23,12 +23,12 @@ CRATES="
 	block-padding@0.4.2
 	bytes@1.12.2
 	cbc@0.2.1
-	cc@1.11.3
+	cc@1.12.0
 	cfg-if@1.0.5
 	chacha20@0.10.2
+	ciborium@0.2.2
 	ciborium-io@0.2.2
 	ciborium-ll@0.2.2
-	ciborium@0.2.2
 	cipher@0.5.2
 	cmov@0.5.4
 	const-oid@0.10.3
@@ -50,8 +50,9 @@ CRATES="
 	encoding_rs@0.8.44
 	equivalent@1.0.3
 	errno@0.3.15
-	find-msvc-tools@0.1.15
+	find-msvc-tools@0.1.16
 	fnv@1.0.7
+	futures@0.3.34
 	futures-channel@0.3.34
 	futures-core@0.3.34
 	futures-executor@0.3.34
@@ -60,23 +61,22 @@ CRATES="
 	futures-sink@0.3.34
 	futures-task@0.3.34
 	futures-util@0.3.34
-	futures@0.3.34
 	getrandom@0.2.17
 	getrandom@0.4.3
 	ghash@0.6.0
-	h2@0.4.20
+	h2@0.4.21
 	half@2.7.1
-	hashbrown@0.17.1
+	hashbrown@0.17.2
 	heck@0.5.0
 	hmac@0.13.0
-	http-body-util@0.1.5
+	http@1.6.0
 	http-body@1.1.0
-	http@1.5.0
+	http-body-util@0.1.5
 	httparse@1.10.1
 	httpdate@1.0.3
 	hybrid-array@0.4.15
+	hyper@1.13.0
 	hyper-util@0.1.21
-	hyper@1.12.0
 	indexmap@2.14.2
 	inout@0.2.6
 	itertools@0.15.0
@@ -92,29 +92,29 @@ CRATES="
 	mio@1.2.5
 	multiversion_no_op@1.0.0
 	ntapi@0.4.3
+	objc2@0.6.5
 	objc2-core-foundation@0.3.2
 	objc2-encode@4.1.0
 	objc2-foundation@0.3.2
 	objc2-io-kit@0.3.2
 	objc2-open-directory@0.3.2
-	objc2@0.6.5
 	once_cell@1.21.4
 	parking_lot@0.12.5
 	parking_lot_core@0.9.12
 	pbkdf2@0.13.0
 	pem@3.0.6
 	percent-encoding@2.3.2
-	pin-project-lite@0.2.18
+	pin-project-lite@0.2.19
 	pkcs5@0.8.1
 	pkcs8@0.11.0
 	polyval@0.7.3
 	portable-atomic@1.15.0
 	proc-macro2@1.0.107
+	pyo3@0.30.1
 	pyo3-build-config@0.30.1
 	pyo3-ffi@0.30.1
-	pyo3-macros-backend@0.30.1
 	pyo3-macros@0.30.1
-	pyo3@0.30.1
+	pyo3-macros-backend@0.30.1
 	quote@1.0.47
 	r-efi@6.0.0
 	rand@0.10.4
@@ -122,10 +122,10 @@ CRATES="
 	recvmsg@1.0.0
 	redox_syscall@0.5.18
 	ring@0.17.14
+	rustls@0.23.47
 	rustls-pemfile@2.2.0
 	rustls-pki-types@1.16.0
 	rustls-webpki@0.103.17
-	rustls@0.23.46
 	rustversion@1.0.23
 	salsa20@0.11.0
 	scopeguard@1.2.0
@@ -134,7 +134,7 @@ CRATES="
 	serde_core@1.0.229
 	serde_derive@1.0.229
 	sha1@0.11.0
-	sha2@0.11.1
+	sha2@0.11.3
 	shlex@2.0.1
 	signal-hook-registry@1.4.8
 	simdutf8@0.1.5
@@ -145,20 +145,20 @@ CRATES="
 	subtle@2.6.1
 	syn@2.0.119
 	syn@3.0.10
-	sysinfo@0.39.6
+	sysinfo@0.40.5
 	target-lexicon@0.13.6
-	thiserror-impl@2.0.21
 	thiserror@2.0.21
+	thiserror-impl@2.0.21
 	tikv-jemalloc-sys@0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8
 	tikv-jemallocator@0.7.0
+	tokio@1.54.1
 	tokio-macros@2.7.2
 	tokio-rustls@0.26.6
 	tokio-stream@0.1.19
 	tokio-tungstenite@0.30.0
 	tokio-util@0.7.20
-	tokio@1.54.1
-	tracing-core@0.1.36
 	tracing@0.1.44
+	tracing-core@0.1.36
 	tungstenite@0.30.0
 	typenum@1.20.1
 	unicase@2.10.0
@@ -167,9 +167,10 @@ CRATES="
 	untrusted@0.9.0
 	wasi@0.11.1+wasi-snapshot-preview1
 	widestring@1.2.1
+	winapi@0.3.9
 	winapi-i686-pc-windows-gnu@0.4.0
 	winapi-x86_64-pc-windows-gnu@0.4.0
-	winapi@0.3.9
+	windows@0.62.2
 	windows-collections@0.3.2
 	windows-core@0.62.2
 	windows-future@0.3.2
@@ -183,7 +184,6 @@ CRATES="
 	windows-sys@0.61.2
 	windows-targets@0.52.6
 	windows-threading@0.2.1
-	windows@0.62.2
 	windows_aarch64_gnullvm@0.52.6
 	windows_aarch64_msvc@0.52.6
 	windows_i686_gnu@0.52.6
@@ -192,8 +192,8 @@ CRATES="
 	windows_x86_64_gnu@0.52.6
 	windows_x86_64_gnullvm@0.52.6
 	windows_x86_64_msvc@0.52.6
-	zerocopy-derive@0.8.63
-	zerocopy@0.8.63
+	zerocopy@0.8.66
+	zerocopy-derive@0.8.66
 	zeroize@1.9.2
 "
 
