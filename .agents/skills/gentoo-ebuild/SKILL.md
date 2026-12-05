@@ -45,7 +45,7 @@ anything non-trivial; do not guess variable semantics:
   `PF`/`A`/`D`/`T`/`WORKDIR`/`FILESDIR`. (`S` is yours to set when the default
   `${WORKDIR}/${P}` is wrong — but only then.)
 - File lives at `<repo>/<category>/<PN>/<PN>-<PV>[-rN].ebuild`. Version
-  suffixes: `_alpha/_beta` prereleases, `_pre` release-candidate, `_pN`
+  suffixes: `_alpha/_beta/_pre` prereleases, `_rc` release-candidate, `_pN`
   upstream-patched. `-rN` = ebuild revision (bump the revision instead of
   re-releasing when only the ebuild changes).
 - Before writing from scratch, look for an existing ebuild to copy and adapt:
@@ -60,7 +60,7 @@ anything non-trivial; do not guess variable semantics:
 ## Minimal skeleton
 
 ```bash
-# Copyright 2026 Gentoo Authors
+# Copyright 1999-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
@@ -72,7 +72,8 @@ SRC_URI="https://example.com/${P}.tar.gz"
 LICENSE="GPL-2"          # license NAME must exist in the tree's licenses/
 SLOT="0"                 # 0 = replaceable; soname/compat slot otherwise
 KEYWORDS="~amd64"        # ~arch=testing, arch=stable; "" = needs
-                         # **/$pn in package.accept_keywords
+                         # cat/pn ** in package.accept_keywords
+                         # (** is a suffix token, not a path glob)
 # empty IUSE/DEPEND/RDEPEND/BDEPEND lines are omitted, not set to ""
 ```
 
@@ -110,7 +111,8 @@ possible. Real examples: `grep -rl EGIT_REPO_URI /usr/portage/*/*/*.ebuild`.
 - Never depend on whole `virtuals` "just in case"; depend on the concrete
   package when possible (`media-libs/libglvnd` etc. — check tree conventions).
 - Services daemons: run-as user/group via `acct-user/<x>` + `acct-group/<x>`
-  packages (see `reference.md`), not manual `enewuser`.
+  packages (see `reference.md`), not manual `enewuser`; the consumer
+  ebuild creates its own runtime dir (don't set `ACCT_USER_HOME`).
 - When to add a USE flag: optional features with external deps,
   significant build cost, or materially changed install. NOT for small
   always-useful files (bash completions, systemd units, man pages —
@@ -262,7 +264,7 @@ Failure categories and canonical fixes:
 | Missing header/lib (`fatal error: foo.h`) (compile) | omitted dependency | add to `DEPEND`/`BDEPEND` (check `pkg-config --exists`, or upstream docs' build requirements) |
 | `-fcommon` multiple-definition link error on gcc10+ | pre-C17 tentative defs | `append-flags -fcommon` with comment (upstream fix = bump) |
 | Fails only with `-jN` (compile) | serial-make bug | reproduce with `MAKEOPTS="-j1" emerge …`; then `emake -j1` in `src_compile` + comment, or upstream bug report |
-| Test suite fails (test) | network/root/chronic-flake/needs-service | first confirm it's not a real bug (check upstream issue tracker); then deselect (`EPYTEST_DESELECT`, meson/cmake test excludes) or `RESTRICT="test"` + comment. `network-sandbox` failures are the sandbox doing its job |
+| Test suite fails (test) | network/root/chronic-flake/needs-service | first confirm it's not a real bug (check upstream issue tracker); then deselect (`EPYTEST_DESELECT`, meson/cmake test excludes) or `RESTRICT="test"` + comment. `network-sandbox` failures are the sandbox doing its job. DISPLAY-dependent suites: best `unset DISPLAY`, else `inherit virtualx` + `virtx default` |
 | `unrecognized arguments: --cov …` (test) | pyproject addopts need a plugin not in `EPYTEST_PLUGINS` (no stripping once plugins are set explicitly) | `sed -i -e '/--cov/d' pyproject.toml` in `src_prepare` (pymemcache pattern) or add the plugin |
 | `ImportError: attempted relative import with no known parent package` / `cannot import name X from 'tests' (unknown location)` (test) | PyPI sdist omits `tests/__init__.py`/helpers that the git repo has (MANIFEST.in bug) | compare sdist vs git tree; switch SRC_URI to the GitHub tarball (convertdate pattern), `S` = repo dir name |
 | `'flaky' not found in \`markers\` configuration option` (test) | strict markers + mark registered by an unloaded plugin (e.g. pytest-rerunfailures) | grep for the mark, add the registering plugin to `EPYTEST_PLUGINS` |

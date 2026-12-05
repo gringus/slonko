@@ -6,17 +6,19 @@ Source of truth when this page is silent: devmanual
 `/usr/portage/eclass/<name>.eclass` (eclass source — always the ground truth
 for behavior).
 
-## EAPI status (as of 2026-09)
+## EAPI status (as of 2026-12)
 
 | EAPI | Status | Key facts |
 |---|---|---|
-| 0–4 | obsolete (tree: banned for new ebuilds) | don't touch |
-| 5, 6 | deprecated | 6: Bash 4.2, default src_prepare (PATCHES+eapply_user) & src_install, `eapply`/`eapply_user`/`einstalldocs`, `einstall` banned |
-| 7 | deprecated but common in tree | `BDEPEND` split from DEPEND (CBUILD vs CHOST); `BROOT`/`SYSROOT`/`ESYSROOT`; path vars lose trailing `/`; `ver_cut`/`ver_rs`; `dolib`/`dohtml` banned; empty dep groupings = error |
+| 0–4 | obsolete | don't touch |
+| 5, 6 | obsolete | 6: Bash 4.2, default src_prepare (PATCHES+eapply_user) & src_install, `eapply`/`eapply_user`/`einstalldocs`, `einstall` banned |
+| 7 | obsolete but common in tree | `BDEPEND` split from DEPEND (CBUILD vs CHOST); `BROOT`/`SYSROOT`/`ESYSROOT`; path vars lose trailing `/`; `ver_cut`/`ver_rs`; `dolib`/`dohtml` banned; empty dep groupings = error |
 | **8** | **current default — safe everywhere** | `IDEPEND`; `fetch+`/`mirror+` per-URI RESTRICT override; metadata vars (IUSE/REQUIRED_USE/*DEPEND/PROPERTIES/RESTRICT) accumulate across eclasses; PATCHES can't carry patch options (`eapply --`); econf `--datarootdir`+`--disable-static`; `useq`/`hasq`/`hasv` banned; `usev` 2-arg; pkg_* run in empty dir |
 | 9 | finalized (approved 2025); use when eclasses support it | PM vars no longer exported to env (SYSROOT/ESYSROOT/BROOT/TMPDIR/HOME excepted — external tools need explicit `--root` etc.); `assert` banned → `pipestatus || die`; `domo` banned (insinto+newins); Bash 5.3 (`${ cmd; }`, `local -I`); absolute symlinks in D merged as-is; `edo`, `ver_replacing` |
 
-Policy: newest workable EAPI; avoid newest for `@system` + its deps. EAPI-9
+Policy: newest workable EAPI; avoid newest for `@system` + its deps
+(devmanual now lists EAPIs 0–7 as obsolete: must no longer be used).
+EAPI-9
 shim eclasses (`edo`, `eapi9-pipestatus`, `eapi9-ver`) exist for EAPI 7/8
 trees. `pkgcheck` flags `DeprecatedEapi` / `NewerEAPIAvailable`.
 
@@ -64,10 +66,15 @@ variables that are empty. `|| die` not needed after Portage helpers (EAPI≥4).
 fake · `D` = image dir · `ED`/`EROOT` = `${D}${EPREFIX}`/`${ROOT}${EPREFIX}` ·
 `ROOT` merge target — **only in pkg_* phases; never src_* (pkgcheck
 MisplacedVariable)** · `BROOT` CBUILD-tools root (usually empty ⇒ `/`) ·
-`SYSROOT`/`ESYSROOT` where DEPEND headers/libs live · `DISTDIR` · `EPREFIX`
-· `MERGE_TYPE` (source/binary/buildonly) · `REPLACING_VERSIONS` /
-`REPLACED_BY_VERSION` (upgrade/downgrade context in pkg_* pre/postinst).
+`SYSROOT`/`ESYSROOT` where DEPEND headers/libs live · `DISTDIR` (invalid
+in pkg_* phases — name files in plain text there) · `EPREFIX`
+· `MERGE_TYPE` (source/binary/buildonly) · `REPLACING_VERSIONS`
+(pkg_preinst/pkg_postinst) / `REPLACED_BY_VERSION` (pkg_prerm/pkg_postrm).
 Path vars never end in `/`. EAPI 9: not env-exported (see EAPI table).
+Global scope is re-sourced for metadata generation with no deps
+installed: no external programs (incl. command substitution), no
+stdout/stderr output, no state changes; no `local` at top level,
+`declare` only with `-g`.
 
 ## Ebuild-defined variables
 
@@ -79,10 +86,10 @@ Path vars never end in `/`. EAPI 9: not env-exported (see EAPI table).
 | SRC_URI | see below; USE-conditionals; rename via `url -> ${P}.tar.gz` (spaces around `->`) |
 | LICENSE | mandatory; exact ids from `/usr/portage/licenses/`; multiple ids space-sep; `use? ( ... )` allowed; bare `GPL`/`LGPL` invalid |
 | SLOT | mandatory; `"0"` or real slot; never empty; subslot `0/3` (EAPI≥5) |
-| KEYWORDS | space list; `arch` stable `~arch` testing `-*` all-testing `-arch` known-broken exclusion; never `*`/`~*`; `""` = needs package.accept_keywords (`**/cat/pn`) — normal for live/overlay-only |
+| KEYWORDS | space list; `arch` stable `~arch` testing `-arch` known-broken `-*` broken on all unlisted arches; never `*`/`~*`; `""` = needs `cat/pn **` in package.accept_keywords (`**` is a suffix token, not a path glob) — normal for live/overlay-only |
 | IUSE | every flag referenced anywhere incl. in REQUIRED_USE/eclass adds (don't redeclare inherited ones); omit if empty |
 | REQUIRED_USE | DEPEND-syntax constraints; operators below |
-| PROPERTIES | `interactive` `live` `test_network` `test_privileged`; USE-conditional ok |
+| PROPERTIES | `interactive` `live` `test_network` `test_privileged` (the last two let users opt into `RESTRICT="test"` suites via `ALLOW_TEST`); USE-conditional ok |
 | RESTRICT | `fetch` `mirror` `strip` `test` `userpriv` `bindist` `primaryuri` `installsources` `splitdebug` `network-sandbox` (escape hatch, not for the main tree); use per-URI `fetch+`/`mirror+` (EAPI 8) instead of blanket |
 | DEPEND / BDEPEND / RDEPEND / PDEPEND / IDEPEND | class table below |
 | S | default `${WORKDIR}/${P}` — set only when different (e.g. `S="${WORKDIR}/${MY_P}"`) |
@@ -90,7 +97,7 @@ Path vars never end in `/`. EAPI 9: not env-exported (see EAPI table).
 | PATCHES | array of patches applied by default src_prepare |
 
 Reserved for the PM (don't use): names starting `__`, `abort`, `dyn`, `prep`;
-containing `ebuild`/`hook`/`portage` (except EBUILD_PHASE*).
+containing `ebuild`/`hook`/`paludis`/`portage` (except EBUILD_PHASE*).
 Good constants: `${P}` `${PV}` `MY_P` in SRC_URI/S/`--docdir=${PF}`; bad:
 `${PN}` inside HOMEPAGE/EGIT_REPO_URI/URL domains.
 
@@ -111,9 +118,9 @@ Good constants: `${P}` `${PV}` `MY_P` in SRC_URI/S/`--docdir=${PF}`; bad:
 | | BDEPEND | IDEPEND | DEPEND | RDEPEND | PDEPEND |
 |---|---|---|---|---|---|
 | Present at | build | merge/install-time | build | install+runtime | post-merge |
-| Built for | CBUILD | CBUILD→BROOT | CHOST | CHOST | — |
-| Root (unprefixed) | `/` | SYSROOT | ROOT | ROOT | — |
-| `has_version` flag | `-b` | `-d` | `-r` | `-r` | — |
+| Built for | CBUILD | CBUILD | CHOST | CHOST | CHOST |
+| Root (unprefixed) | `/` (BROOT) | `/` (BROOT) | SYSROOT | ROOT | ROOT |
+| `has_version` flag | `-b` | `-b` | `-d` | `-r` | `-r` |
 
 - `PDEPEND` only to break RDEPEND cycles. Don't list implicit system deps
   (toolchain, virtual/libc). Never depend on metapackages.
@@ -148,6 +155,8 @@ Good constants: `${P}` `${PV}` `MY_P` in SRC_URI/S/`--docdir=${PF}`; bad:
 | `$(usev foo --enable-foo)` | `--enable-foo` | empty (build sys with only --enable switch) |
 
 `useq`/`hasq`/`hasv` banned since EAPI 8 — `use`/`has` + `usev`.
+Avoid `use foo && ( … )` — assignments inside the subshell are lost
+afterwards; use a proper `if`.
 REQUIRED_USE operators: `|| ( a b c )` ≥one; `^^ ( )` exactly one;
 `?? ( )` ≤one; nesting `foo? ( || ( bar baz ) )`; `foo? ( !bar )` mutual
 exclusion. Check the conflicting-USE policy page before adding conflicts —
@@ -187,12 +196,15 @@ just-built binary sits in `${BUILD_DIR}`. Tested live in slonko
 Order (source install): `pkg_pretend → pkg_setup → src_unpack → src_prepare →
 src_configure → src_compile → src_test (if FEATURES=test) → src_install →
 pkg_preinst → [D→ROOT merge] → pkg_postinst`. Binary install skips src_*.
-Unmerge: `pkg_prerm → pkg_postrm`. `pkg_pretend` has no env propagation / dep
+Unmerge: `pkg_prerm → pkg_postrm`. On upgrade the old version's
+prerm/postrm run *after* the new files are already merged — they must
+not remove/modify files the new version installs; gate cleanup on
+`REPLACED_BY_VERSION`. `pkg_pretend` has no env propagation / dep
 guarantees — checks only. Define phases in call order.
 
 | Phase | EAPI-8 default | Override only if… |
 |---|---|---|
-| src_unpack | `unpack ${A}` | nonstandard archives (use `unpacker.eclass` for .7z/.lha/.rar — unpack dropped them in EAPI 8) |
+| src_unpack | `unpack ${A}` — never `unpack "${DISTDIR}"/…` | nonstandard archives: `unpacker.eclass` (.7z/.lha/.rar — unpack dropped them in EAPI 8) or `rpm.eclass`; BDEPEND the unpacker unless it's in the system set |
 | src_prepare | `eapply -- "${PATCHES[@]}"` then `eapply_user` | extra patching/sed — **must still call `eapply_user`** (directly or via `default`) |
 | src_configure | `econf` | extra switches |
 | src_compile | `emake` | custom build |
@@ -206,7 +218,9 @@ guarantees — checks only. Define phases in call order.
   the files; never die inside it.
 - Messaging: `einfo` (chatter), `elog` (recorded + shown at the end —
   use in pkg_postinst for user instructions), `ewarn`/`eqawarn`/
-  `eerror`; `ebegin`/`eend` for progress lines. `nonfatal <helper>`
+  `eerror` (almost always follow with `die`); `ebegin`/`eend` for
+  progress lines. No banner lines (policy violation); keep lines
+  ≤79 columns. `nonfatal <helper>`
   downgrades a helper error to a plain return — pair with explicit
   `|| die` for custom handling (e.g. `virtx` in python.md).
 - Empty install dirs need `keepdir`; docs that must stay uncompressed:
@@ -222,7 +236,13 @@ error if empty); default `-p1`; GNU `patch` options before paths; `--` ends
 options; auto-dies. Non-p1: `eapply -p0 "${FILESDIR}"/${PV}-foo.patch`.
 **EAPI 8: PATCHES can't carry patch options** (`eapply -- "${PATCHES[@]}"` is
 the default) — call eapply manually or rebase the patch. Large patches:
-devspace via SRC_URI, then `eapply "${WORKDIR}/dir"`.
+devspace via SRC_URI, then `eapply "${WORKDIR}/dir"`. Prefer
+unconditional PATCHES — USE-gated patching rots untested and can't be
+upstreamed (build-breaking patches are the legitimate exception);
+patches in `files/` are never compressed. Never glob
+`PATCHES=( "${FILESDIR}"/${P}-*.patch )` — `failglob` is set in global
+scope, so an unmatched pattern kills sourcing (breaks even
+`emerge --ask`).
 
 ## econf / emake / flags
 
@@ -243,7 +263,7 @@ optional features** (USE="-perl" users must not get perl linked): force
 `toolchain-funcs` — **`${CC}`/`${CXX}` are NOT correct**; bad Makefiles:
 `emake CC="$(tc-getCC)" CFLAGS="${CFLAGS}" ...`; prefer making the build
 *use* the vars over sed-substituting values. `flag-o-matic`:
-`replace-flags`/`append-flags`. Respect CC/CXX/…/LDFLAGS (LDFLAGS goes to the
+`replace-flags`/`append-flags`/`filter-flags`. Respect CC/CXX/…/LDFLAGS (LDFLAGS goes to the
 compiler driver, not ld directly); AR/AS/NM/RANLIB/LD/LEX/YACC only where the
 build invokes them.
 
@@ -308,7 +328,9 @@ build invokes them.
 
 `inherit a b c` at the very top (before anything that uses eclass vars),
 args alphabetical (except when phase-override order matters, e.g.
-multilib-minimal last); **no conditional inherit**; eclasses never set EAPI;
+multilib-minimal last); **no conditional inherit** (sole exception:
+cache-constant conditions — how eclasses EAPI-gate, e.g.
+`eapi8-dosym`); eclasses never set EAPI;
 EAPI≥8 metadata vars accumulate automatically (no `+=`).
 
 High-traffic (read `/usr/portage/eclass/<name>.eclass` for truth):
@@ -329,8 +351,11 @@ gentoo-golang-dist), `git-r3` (`EGIT_REPO_URI`, `EGIT_BRANCH`, `EGIT_COMMIT`,
 `bash-completion-r1` — inheriting the latter alongside is flagged
 UnusedInherits when only the `new*`/`do*` helpers are called),
 `acct-user`/`acct-group` (`ACCT_USER_ID=-1` auto,
-`ACCT_USER_GROUPS`, `acct-user_add_deps`; pkgcheck flags acct IDs `-1`
-static via InvalidAccountIdentifier), `multilib`/`multilib-minimal`
+`ACCT_USER_GROUPS`, `acct-user_add_deps`; the consumer ebuild creates
+its own runtime dir — leave `ACCT_USER_HOME` unset in the acct-user
+pkg; never world-writable `ACCT_USER_HOME_PERMS`; runtime account →
+RDEPEND, needed at build time → DEPEND+RDEPEND; pkgcheck flags acct
+IDs `-1` static via InvalidAccountIdentifier), `multilib`/`multilib-minimal`
 (`ABI_*`), `perl-module`, `ruby-single`/`ruby-fakegem`, `java-pkg*`,
 `edo`/`eapi9-pipestatus`/`eapi9-ver` (EAPI-9 shims), `branding` (Gentoo
 OS branding vars).
@@ -344,11 +369,13 @@ commit. Root `<pkgmetadata>`; children: `<maintainer type="person|project">`
 splits by version; **first maintainer = bug assignee**; maintainer-needed =
 zero maintainer tags + `<!-- maintainer-needed -->`), `<longdescription
 lang="en">` (required English; `<pkg>`/`<cat>` refs inside),
-`<stabilize-allarches/>`, `<slots><slot name=...><subslots/></slot></slots>`,
+`<stabilize-allarches/>`, `<straight-to-stable/>` (retain stable
+keywords on version bumps), `<slots><slot name=...><subslots/></slot></slots>`,
 `<use><flag name="x">description</flag></use>` (local flags only; `<pkg>`
 refs allowed), `<upstream>` once: `<changelog>` (version-independent),
 `<doc lang="en">`, `<bugs-to>` (URL or mailto), `<maintainer
-status="active|inactive">` (no type attr), **`<remote-id
+status="active|inactive">` (no type attr; requires `<name>` subtag),
+**`<remote-id
 type="github">owner/repo</remote-id>`** (pkgcheck `MissingRemoteId` reads
 this; today's machine-readable bump hint).
 
