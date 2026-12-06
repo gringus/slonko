@@ -22,14 +22,14 @@ inherit autotools cmake flag-o-matic multiprocessing
 DESCRIPTION="An active fork of curl-impersonate with more versions and build targets"
 HOMEPAGE="https://github.com/lexiforest/curl-impersonate"
 BORINGSSL_SHA="156c7b75ae9b8c3b3f847acf264f17594c3859fb"
-CURL_VERSION="curl-8_22_0"
+CURL_VERSION="curl-8_23_0"
 # Needed for HTTP/3. Versions + patches are what the fork's CMakeLists pins;
 # curl.patch uses APIs (nghttp3_settings_entry, ngtcp2_transport_params_raw) that
 # only exist after patches/nghttp3.patch and patches/ngtcp2.patch are applied.
 NGHTTP3_PV="1.15.0"
 NGTCP2_PV="1.20.0"
 # brotli is fork-patched (patches/brotli.patch), so it cannot be a system dep.
-BROTLI_PV="1.2.0"
+BROTLI_PV="1.2.1"
 SRC_URI="https://github.com/lexiforest/${PN}/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
 	https://github.com/google/boringssl/archive/${BORINGSSL_SHA}.tar.gz -> boringssl-${BORINGSSL_SHA}.tar.gz
 	https://github.com/curl/curl/archive/${CURL_VERSION}.tar.gz -> ${CURL_VERSION//_/.}.tar.gz
@@ -179,8 +179,8 @@ src_compile() {
 	# Banner says curl-impersonate/${PV} instead of /local (macro is #ifndef-guarded,
 	# cmake superbuild passes it the same way). Backslash-escaped quotes are
 	# required: plain quotes get stripped by shell quote removal somewhere in the
-	# make pipeline (macro becomes a bare 2.2.3 number -> compile error), while
-	# gcc consumes \"2.2.3\" as a string; the "missing terminating" warning it
+	# make pipeline (macro becomes a bare ${PV} number -> compile error), while
+	# gcc consumes \"${PV}\" as a string; the "missing terminating" warning it
 	# prints is cosmetic.
 	append-cppflags "-DCURL_IMPERSONATE_VERSION=\\\"${PV}\\\""
 	# Pin the C++ runtime to libstdc++ to match the static boringssl/brotli
@@ -238,10 +238,9 @@ src_compile() {
 src_install() {
 	pushd "${CURL_VERSION}" || die
 	emake DESTDIR="${D}" install
-	if [ -f "${D}/usr/bin/wcurl" ]; then
-		mv "${D}/usr/bin/wcurl" "${D}/usr/bin/w${PN}" || die
-	fi
 	# Headers would collide with net-misc/curl; the shared lib is the drop-in part.
+	# curl-config and libcurl.pc are impersonate-suffixed since the 2.4.0 patch,
+	# so they no longer collide with net-misc/curl.
 	rm -fR "${D}/usr/share/man" "${D}/usr/share/aclocal" "${D}/usr/include" || die
 	find "${ED}" -name '*.la' -delete || die
 	popd || die
