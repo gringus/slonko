@@ -9,7 +9,7 @@ EAPI=8
 #               (ngtcp2/nghttp3, fork-patched), ECH, IPv6, c-ares resolver
 #               (threaded resolver off), brotli (fork-patched), zstd,
 #               websockets, alt-svc, hsts, httpsrr, ssls-export,
-#               USE_CURL_SSLKEYLOGFILE
+#               SSLKEYLOGFILE (HAVE_KEYLOG_CALLBACK, auto-detected)
 # - always off: libpsl, LDAP/LDAPS, libssh2, built-in manual
 # Only idn (USE_LIBIDN2) is an upstream option; protocols, kerberos, gsasl and
 # debug stay at curl defaults, so they are exposed as USE flags like net-misc/curl.
@@ -40,10 +40,12 @@ SRC_URI="https://github.com/lexiforest/${PN}/archive/refs/tags/v${PV}.tar.gz -> 
 # MIT: the fork, brotli, nghttp3, ngtcp2; curl: the embedded curl code;
 # Apache-2.0: the pinned boringssl (relicensed upstream, per its LICENSE).
 LICENSE="MIT"
-LICENSE+=" curl Apache-2.0"
+# BSD-4: tests/server/tftpd.c and tests/perf/urlparser.c (same as net-misc/curl)
+LICENSE+=" curl Apache-2.0 test? ( BSD-4 )"
 SLOT="0"
 KEYWORDS="~amd64"
-IUSE="+clients debug +ftp +gopher +idn +imap kerberos +pop3 sasl-scram +smtp +telnet +tftp"
+IUSE="+clients debug +ftp +gopher +idn +imap kerberos +pop3 sasl-scram +smtp +telnet +tftp test"
+RESTRICT="!test? ( test )"
 
 # Defaults mirror the fork's release builds: all protocols, idn on (Linux),
 # kerberos/gsasl off (curl's cmake defaults, not set by the fork).
@@ -65,7 +67,15 @@ DEPEND="${RDEPEND}"
 # The autotools/cmake eclasses also set BDEPEND (autoconf-automake-libtool,
 # ninja, >=cmake floor); PMS 10.2 accumulates eclass-defined values after the
 # ebuild's own, so a plain assignment keeps them.
-BDEPEND="virtual/pkgconfig"
+# nghttp2[utils] provides nghttpx, the HTTP/2/HTTP/3 proxy the test suite uses
+BDEPEND="
+	virtual/pkgconfig
+	test? (
+		dev-lang/perl
+		sys-apps/diffutils
+		>=net-libs/nghttp2-1.15.0:=[utils]
+	)
+"
 
 DOCS=( README.md )
 
@@ -90,6 +100,21 @@ src_prepare() {
 	mv "${WORKDIR}/curl-${CURL_VERSION}" "${S}/${CURL_VERSION}" || die
 	pushd "${CURL_VERSION}" || die
 	eapply ../patches/curl.patch
+	# curl.patch renames the library to libcurl-impersonate.la but misses the
+	# test-tree LDADD references (tests/libtest, tests/perf, tests/tunit);
+	# eautoreconf below regenerates the Makefiles.
+	sed -i 's|/lib/libcurl\.la|/lib/libcurl-impersonate.la|g' \
+		tests/libtest/Makefile.am tests/perf/Makefile.am tests/tunit/Makefile.am || die
+	# ... and the tool to curl-impersonate, which runtests.pl keeps resolving via
+	# the stock ../src/curl default in globalconfig.pm ("could not get curl version").
+	sed -i 's|"curl"\.exe_ext|"curl-impersonate".exe_ext|' tests/globalconfig.pm || die
+	# The fork deliberately never sends the stock default "Accept: */*" header
+	# (impersonation profiles add their own), so drop those expectation lines from
+	# the request-verification sections (protocol/proxy) of the test data; %CR is
+	# the literal CRLF marker used by sections without crlf="headers".
+	sed -i -s -E \
+		-e '/<(protocol|proxy)[ >]/,/<\/(protocol|proxy)>/{/^Accept: \*\/\*(%CR)?[[:space:]]*$/d}' \
+		tests/data/test[0-9]* || die
 	eautoreconf
 	popd || die
 	mv "${WORKDIR}/nghttp3-${NGHTTP3_PV}" "${WORKDIR}/ngtcp2-${NGTCP2_PV}" "${S}/" || die
@@ -194,6 +219,11 @@ src_compile() {
 	# order-independent and hides this. Push/pop as-needed around it so only
 	# -lstdc++ is exempt.
 	append-ldflags "-Wl,--push-state,--no-as-needed" "-lstdc++" "-Wl,--pop-state"
+	# The LDFLAGS -lstdc++ alone is not enough for the test-tree binaries: libtool
+	# moves it ahead of the pc-file's static -lssl, where --as-needed drops it
+	# before libssl.a's C++ objects are pulled. $(LIBS) lands after those, so the
+	# late-pulled members resolve. (Was lost to a comment-in-continuation bug
+	# until 2.4.2: never put comments inside an econf line continuation.)
 	econf \
 		$(use_enable debug) \
 		$(use_enable ftp) \
@@ -218,6 +248,10 @@ src_compile() {
 		--disable-threaded-resolver \
 		--enable-ech \
 		--enable-httpsrr \
+		--without-test-caddy \
+		--without-test-httpd \
+		--without-test-h2o \
+		$(use_with test nghttpx "${BROOT}/usr/bin/nghttpx") \
 		--enable-ssls-export \
 		--enable-ipv6 \
 		--enable-proxy-http3 \
@@ -228,10 +262,36 @@ src_compile() {
 		--disable-static \
 		--without-libpsl \
 		--without-libssh2 \
-		# -pthread: boringssl; -lstdc++: boringssl is C++ (runtime pinned above)
-		LIBS="-pthread -lstdc++" \
-		USE_CURL_SSLKEYLOGFILE=true
+		LIBS="-pthread -lstdc++"
 	emake
+	popd || die
+}
+
+src_test() {
+	# 241/1083 are enabled: they only fail under FEATURES=network-sandbox (which
+	# ebuildtester does not use); net-misc/curl skips them for that reason.
+	local tflags="-n -v -a -am -p -j$((2*$(get_makeopts_jobs))) --retry=3"
+	# The fork adds CURLOPT_* options and renames outputs (lib, tool, curl-config)
+	# without updating curl's self-consistency tests: 745/1912 typecheck-gcc vs
+	# curl.h, 1119 symbols-in-versions, 1135 CURL_EXTERN order, 1139 options
+	# missing man pages, 1279 libcurl.def, 1478 tool_listhelp vs docs, 1521/1544
+	# setopt/getinfo option inventories, 3214 struct sizes, 1013/1014/1022/1023
+	# --version vs the renamed curl-impersonate-config, 1292 -H "Accept;" removal
+	# of the stock Accept header the fork never sends.
+	tflags+=" !745 !1013 !1014 !1022 !1023 !1119 !1135 !1139 !1279 !1292 !1478 !1521 !1544 !1912 !3214"
+	# The fork sorts cookies browser-style (longest path first, then oldest
+	# first); the stock data expects upstream's path/domain/name order.
+	tflags+=" !8 !46 !61 !62 !73 !329 !420 !427 !442 !443 !1216 !1258 !2311"
+	# The fork's impersonation header assembly emits User-Agent and custom
+	# headers before Host; the stock data expects Host first.
+	tflags+=" !184 !185 !1121 !1563 !1802"
+	# The fork sends browser-like HTTP2-Settings values on h2c upgrades.
+	tflags+=" !1704 !1800"
+	# The fork's default-TLS handling omits CURLOPT_SSLVERSION from generated
+	# --libcurl code.
+	tflags+=" !1679"
+	pushd "${CURL_VERSION}" || die
+	emake test TFLAGS="$tflags"
 	popd || die
 }
 
