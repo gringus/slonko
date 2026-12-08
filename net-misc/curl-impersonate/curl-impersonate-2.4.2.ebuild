@@ -108,18 +108,21 @@ src_prepare() {
 	# ... and the tool to curl-impersonate, which runtests.pl keeps resolving via
 	# the stock ../src/curl default in globalconfig.pm ("could not get curl version").
 	sed -i 's|"curl"\.exe_ext|"curl-impersonate".exe_ext|' tests/globalconfig.pm || die
+	grep -q '"curl-impersonate".exe_ext' tests/globalconfig.pm || die "tool-name sed was a no-op"
 	# The fork deliberately never sends the stock default "Accept: */*" header
 	# (impersonation profiles add their own), so drop those expectation lines from
 	# the request-verification sections (protocol/proxy) of the test data; %CR is
 	# the literal CRLF marker used by sections without crlf="headers".
+	local n=$(cat tests/data/test[0-9]* | grep -cE '^Accept: \*/\*(%CR)?[[:space:]]*$')
 	sed -i -s -E \
 		-e '/<(protocol|proxy)[ >]/,/<\/(protocol|proxy)>/{/^Accept: \*\/\*(%CR)?[[:space:]]*$/d}' \
 		tests/data/test[0-9]* || die
+	[[ $(cat tests/data/test[0-9]* | grep -cE '^Accept: \*/\*(%CR)?[[:space:]]*$') -lt $n ]] || \
+		die "Accept-strip sed was a no-op"
 	eautoreconf
 	popd || die
 	mv "${WORKDIR}/nghttp3-${NGHTTP3_PV}" "${WORKDIR}/ngtcp2-${NGTCP2_PV}" "${S}/" || die
-	# these two are NOT vanilla: they add the APIs curl.patch calls (settings_entry,
-	# transport_params_raw). Same versions the fork's CMakeLists ExternalProject pins.
+	# not vanilla — see the NGHTTP3_PV note above
 	pushd "nghttp3-${NGHTTP3_PV}" || die
 	eapply ../patches/nghttp3.patch
 	popd || die
@@ -224,6 +227,7 @@ src_compile() {
 	# before libssl.a's C++ objects are pulled. $(LIBS) lands after those, so the
 	# late-pulled members resolve. (Was lost to a comment-in-continuation bug
 	# until 2.4.2: never put comments inside an econf line continuation.)
+	# --disable-docs: nothing consumes the generated docs (src_install deletes man/)
 	econf \
 		$(use_enable debug) \
 		$(use_enable ftp) \
@@ -259,6 +263,7 @@ src_compile() {
 		--disable-ldap \
 		--disable-ldaps \
 		--disable-manual \
+		--disable-docs \
 		--disable-static \
 		--without-libpsl \
 		--without-libssh2 \
