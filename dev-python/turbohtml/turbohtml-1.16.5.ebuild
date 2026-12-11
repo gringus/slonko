@@ -65,9 +65,8 @@ EPYTEST_IGNORE=(
 	tests/benchmarks
 	# conformance oracles are git submodules (unicodetools, parse5, wpt, ...)
 	tests/conformance
-	# module-level raise RuntimeError when their submodule data is absent:
-	# tests/_html/url needs conformance/unicodetools, tests/_html/tokenizer
-	# needs tests/html5lib-tests
+	# module-level raise RuntimeError: needs conformance/unicodetools data
+	# (tests/_html/tokenizer is enabled — src_unpack fetches html5lib-tests)
 	tests/_html/url/test_idna.py
 	# needs pyperf
 	tests/test_bench_worker.py
