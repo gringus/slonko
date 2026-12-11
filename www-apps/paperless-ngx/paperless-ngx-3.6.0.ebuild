@@ -5,11 +5,30 @@ EAPI=8
 
 PYTHON_COMPAT=( python3_{11..15} )
 
-inherit python-single-r1 systemd tmpfiles
+inherit python-single-r1 slonko-test systemd tmpfiles
 
 DESCRIPTION="A community-supported supercharged document management system"
 HOMEPAGE="https://github.com/paperless-ngx/paperless-ngx"
 SRC_URI="https://github.com/paperless-ngx/paperless-ngx/releases/download/v${PV}/paperless-ngx-v${PV}.tar.xz"
+# Test-only distfiles: the AI tests tokenize via tiktoken's model registry,
+# which fetches the encodings from openaipublic on first use (different
+# code paths map to different encodings); pre-seeded in src_test.
+SRC_URI+="
+	test? (
+		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/vocab.bpe
+			-> tiktoken-gpt2-vocab.bpe
+		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/encoder.json
+			-> tiktoken-gpt2-encoder.json
+		https://openaipublic.blob.core.windows.net/encodings/r50k_base.tiktoken
+			-> tiktoken-r50k_base.tiktoken
+		https://openaipublic.blob.core.windows.net/encodings/p50k_base.tiktoken
+			-> tiktoken-p50k_base.tiktoken
+		https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken
+			-> tiktoken-cl100k_base.tiktoken
+		https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken
+			-> tiktoken-o200k_base.tiktoken
+	)
+"
 S="${WORKDIR}/${PN}"
 
 LICENSE="GPL-3"
@@ -202,6 +221,7 @@ BDEPEND="test? (
 	$(python_gen_cond_dep '
 		dev-python/anyio[${PYTHON_USEDEP}]
 		>=dev-python/django-auditlog-3.4.1[${PYTHON_USEDEP}]
+		>=dev-python/pytest-asyncio-1.3[${PYTHON_USEDEP}]
 		>=dev-python/django-compression-middleware-0.5.0[${PYTHON_USEDEP}]
 		>=dev-python/factory-boy-3.3.1[${PYTHON_USEDEP}]
 		>=dev-python/faker-40.36[${PYTHON_USEDEP}]
@@ -222,6 +242,7 @@ BDEPEND="test? (
 
 EPYTEST_PLUGINS=(
 	anyio
+	pytest-asyncio
 	pytest-django
 	pytest-env
 	pytest-xdist
@@ -268,6 +289,15 @@ src_test() {
 	# flags; tests run against upstream defaults (AI off) — the AI tests set
 	# their own settings via override_settings.
 	local -x PAPERLESS_AI_ENABLED=false
+	# Seed the tiktoken encodings the AI tests tokenize with (see SRC_URI).
+	slonko_test_seed_tiktoken_cache "${T}"/tiktoken-cache <<-EOF
+		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/vocab.bpe|tiktoken-gpt2-vocab.bpe
+		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/encoder.json|tiktoken-gpt2-encoder.json
+		https://openaipublic.blob.core.windows.net/encodings/r50k_base.tiktoken|tiktoken-r50k_base.tiktoken
+		https://openaipublic.blob.core.windows.net/encodings/p50k_base.tiktoken|tiktoken-p50k_base.tiktoken
+		https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken|tiktoken-cl100k_base.tiktoken
+		https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken|tiktoken-o200k_base.tiktoken
+	EOF
 	epytest
 }
 
