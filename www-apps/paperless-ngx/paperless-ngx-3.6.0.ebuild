@@ -1,34 +1,15 @@
-# Copyright 1999-2025 Gentoo Authors
+# Copyright 1999-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
 
-PYTHON_COMPAT=( python3_{11..14} )
+PYTHON_COMPAT=( python3_{11..15} )
 
-inherit python-single-r1 slonko-test systemd tmpfiles
+inherit python-single-r1 systemd tmpfiles
 
 DESCRIPTION="A community-supported supercharged document management system"
 HOMEPAGE="https://github.com/paperless-ngx/paperless-ngx"
 SRC_URI="https://github.com/paperless-ngx/paperless-ngx/releases/download/v${PV}/paperless-ngx-v${PV}.tar.xz"
-# Test-only distfiles: the AI tests tokenize via tiktoken's model registry,
-# which fetches the encodings from openaipublic on first use (different
-# code paths map to different encodings); pre-seeded in src_test.
-SRC_URI+="
-	test? (
-		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/vocab.bpe
-			-> tiktoken-gpt2-vocab.bpe
-		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/encoder.json
-			-> tiktoken-gpt2-encoder.json
-		https://openaipublic.blob.core.windows.net/encodings/r50k_base.tiktoken
-			-> tiktoken-r50k_base.tiktoken
-		https://openaipublic.blob.core.windows.net/encodings/p50k_base.tiktoken
-			-> tiktoken-p50k_base.tiktoken
-		https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken
-			-> tiktoken-cl100k_base.tiktoken
-		https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken
-			-> tiktoken-o200k_base.tiktoken
-	)
-"
 S="${WORKDIR}/${PN}"
 
 LICENSE="GPL-3"
@@ -60,7 +41,7 @@ ALLAUTH_MFA_DEPEND="
 AI_CORE_DEPEND="
 	$(python_gen_cond_dep '
 		>=dev-python/llama-index-core-0.14.23[${PYTHON_USEDEP}]')
-	dev-db/sqlite-vec[python]
+	>=dev-db/sqlite-vec-0.1.10_alpha4_p3[python]
 "
 AI_OPENAI_DEPEND="
 	$(python_gen_cond_dep '
@@ -73,7 +54,7 @@ AI_OLLAMA_DEPEND="
 	$(python_gen_cond_dep '
 		>=dev-python/llama-index-llms-ollama-0.9.1[${PYTHON_USEDEP}]
 		>=dev-python/llama-index-embeddings-ollama-0.9[${PYTHON_USEDEP}]
-		>=dev-python/ollama-0.5.3[${PYTHON_USEDEP}]
+		>=dev-python/ollama-0.6.1[${PYTHON_USEDEP}]
 		')
 "
 AI_HUGGINGFACE_DEPEND="
@@ -81,7 +62,7 @@ AI_HUGGINGFACE_DEPEND="
 		>=dev-python/llama-index-embeddings-huggingface-0.6.1[${PYTHON_USEDEP}]
 		>=dev-python/sentence-transformers-5.6.1[${PYTHON_USEDEP}]
 		>=sci-ml/pytorch-2.13
-		<sci-ml/pytorch-2.15
+		<sci-ml/pytorch-2.16
 		')
 "
 AI_TEST_DEPEND="
@@ -92,7 +73,11 @@ AI_TEST_DEPEND="
 "
 PATCHES=(
 	# make django-compression-middleware optional for USE=-compression
-	"${FILESDIR}/${PN}-optional-compression-middleware.patch"
+	"${FILESDIR}/${PN}-optional-compression-middleware-3.6.0.patch"
+	# make django-auditlog optional for USE=-audit (unguarded module-level
+	# import added upstream in 3.5.1's bulk_operations.py; everything else
+	# already guards on settings.AUDIT_LOG_ENABLED)
+	"${FILESDIR}/${PN}-optional-auditlog.patch"
 	# stub channels.testing.live so test_websockets.py can run without daphne
 	"${FILESDIR}/${PN}-channels-live-stub.patch"
 )
@@ -108,9 +93,9 @@ PATCHES=(
 # Version ceilings from llama-index pins, revisit on bump:
 # - llama-index-llms-openai 0.8.x caps openai<3
 # - llama-index-embeddings-openai-like 0.4.x caps llama-index-embeddings-openai<0.7
-# tantivy-0.27 breaks whoosh-compat-0.3.0's emitter semantics (json/phrase
-# query behavior changed); keep the search stack on 0.26 until whoosh-compat
-# adapts
+# django-allauth: upstream pins ~=65.21.1, but 65.21.x OIDC device flow is
+# broken against oauthlib >=4.0.1 (new validate_device_code hook); 65.22.0
+# implements it
 RDEPEND="
 	${ACCT_DEPEND}
 	${ALLAUTH_MFA_DEPEND}
@@ -118,14 +103,15 @@ RDEPEND="
 	${PYTHON_DEPS}
 	$(python_gen_cond_dep '
 		>=dev-python/babel-2.17[${PYTHON_USEDEP}]
-		>=dev-python/celery-5.6.2[${PYTHON_USEDEP}]
+		>=dev-python/celery-5.7.0[${PYTHON_USEDEP}]
 		>=dev-python/channels-4.2[${PYTHON_USEDEP}]
 		>=dev-python/channels-redis-4.2[${PYTHON_USEDEP}]
 		>=dev-python/concurrent-log-handler-0.9.25[${PYTHON_USEDEP}]
+		>=dev-python/cryptography-50[${PYTHON_USEDEP}]
 		>=dev-python/dateparser-1.4[${PYTHON_USEDEP}]
-		>=dev-python/django-5.2.18[${PYTHON_USEDEP}]
+		>=dev-python/django-5.2.19[${PYTHON_USEDEP}]
 		<dev-python/django-6.0[${PYTHON_USEDEP}]
-		>=dev-python/django-allauth-65.20.0[${PYTHON_USEDEP}]
+		>=dev-python/django-allauth-65.22.1[${PYTHON_USEDEP}]
 		>=dev-python/django-cachalot-2.9.0[${PYTHON_USEDEP}]
 		>=dev-python/django-cors-headers-4.9.0[${PYTHON_USEDEP}]
 		>=dev-python/django-extensions-4.1[${PYTHON_USEDEP}]
@@ -138,7 +124,6 @@ RDEPEND="
 		>=dev-python/django-rich-2.2.0[${PYTHON_USEDEP}]
 		>=dev-python/django-soft-delete-1.0.23[${PYTHON_USEDEP}]
 		<dev-python/django-soft-delete-1.1[${PYTHON_USEDEP}]
-		>=dev-python/django-treenode-0.24[${PYTHON_USEDEP}]
 		>=dev-python/djangorestframework-3.16.0[${PYTHON_USEDEP}]
 		>=dev-python/drf-spectacular-0.30[${PYTHON_USEDEP}]
 		>=dev-python/drf-spectacular-sidecar-2026.10.1[${PYTHON_USEDEP}]
@@ -151,12 +136,14 @@ RDEPEND="
 		dev-python/humanize[${PYTHON_USEDEP}]
 		>=dev-python/ijson-3.5.1[${PYTHON_USEDEP}]
 		>=dev-python/imap-tools-1.14[${PYTHON_USEDEP}]
-		<dev-python/imap-tools-1.16[${PYTHON_USEDEP}]
+		<dev-python/imap-tools-1.17[${PYTHON_USEDEP}]
 		>=dev-python/jinja2-3.1.6[${PYTHON_USEDEP}]
 		>=dev-python/langdetect-1.0.9[${PYTHON_USEDEP}]
+		>=dev-python/lxml-6.1[${PYTHON_USEDEP}]
 		>=dev-python/nltk-data-20260801
 		>=dev-python/pathvalidate-3.3.1[${PYTHON_USEDEP}]
 		>=dev-python/pdf2image-1.17.0[${PYTHON_USEDEP}]
+		>=dev-python/pikepdf-10.13[${PYTHON_USEDEP}]
 		>=dev-python/python-dateutil-2.9.0[${PYTHON_USEDEP}]
 		>=dev-python/python-dotenv-1.2.1[${PYTHON_USEDEP}]
 		>=dev-python/python-gnupg-0.5.4[${PYTHON_USEDEP}]
@@ -168,10 +155,11 @@ RDEPEND="
 		>=dev-python/regex-2026.7.19[${PYTHON_USEDEP}]
 		>=dev-python/scikit-learn-1.9.0[${PYTHON_USEDEP}]
 		>=dev-python/setproctitle-1.3.4[${PYTHON_USEDEP}]
-		>=dev-python/tantivy-0.26.2[${PYTHON_USEDEP}]
-		<dev-python/tantivy-0.27[${PYTHON_USEDEP}]
+		>=dev-python/tantivy-0.27[${PYTHON_USEDEP}]
+		<dev-python/tantivy-0.28[${PYTHON_USEDEP}]
 		>=dev-python/tika-client-1.0[${PYTHON_USEDEP}]
-		>=dev-python/turbohtml-1.15.3[${PYTHON_USEDEP}]
+		>=dev-python/turbohtml-1.16[${PYTHON_USEDEP}]
+		<dev-python/turbohtml-1.17[${PYTHON_USEDEP}]
 		dev-python/uvloop[${PYTHON_USEDEP}]
 		>=dev-python/watchfiles-1.2[${PYTHON_USEDEP}]
 		>=dev-python/whitenoise-6.11[${PYTHON_USEDEP}]
@@ -190,7 +178,7 @@ RDEPEND="
 		>=dev-python/django-compression-middleware-0.5.0[${PYTHON_USEDEP}]') )
 	mysql? ( >=dev-python/mysqlclient-2.2.7 )
 	postgres? ( $(python_gen_cond_dep '
-		>=dev-python/psycopg-3.3.4[native-extensions,${PYTHON_USEDEP}]') )
+		>=dev-python/psycopg-3.3.8[native-extensions,${PYTHON_USEDEP}]') )
 	openai? (
 		${AI_CORE_DEPEND}
 		${AI_OPENAI_DEPEND}
@@ -217,13 +205,14 @@ BDEPEND="test? (
 		>=dev-python/django-compression-middleware-0.5.0[${PYTHON_USEDEP}]
 		>=dev-python/factory-boy-3.3.1[${PYTHON_USEDEP}]
 		>=dev-python/faker-40.36[${PYTHON_USEDEP}]
+		<dev-python/faker-40.64[${PYTHON_USEDEP}]
 		dev-python/imagehash[${PYTHON_USEDEP}]
-		>=dev-python/pytest-9.1.1[${PYTHON_USEDEP}]
+		>=dev-python/pytest-9.2.0[${PYTHON_USEDEP}]
 		>=dev-python/pytest-django-4.12[${PYTHON_USEDEP}]
 		<dev-python/pytest-django-4.15[${PYTHON_USEDEP}]
-		>=dev-python/pytest-env-1.7[${PYTHON_USEDEP}]
+		>=dev-python/pytest-env-1.8.1[${PYTHON_USEDEP}]
 		dev-python/pytest-httpx[${PYTHON_USEDEP}]
-		>=dev-python/pytest-mock-3.15.1[${PYTHON_USEDEP}]
+		>=dev-python/pytest-mock-3.17.0[${PYTHON_USEDEP}]
 		>=dev-python/pytest-rerunfailures-16.4[${PYTHON_USEDEP}]
 		>=dev-python/pytest-xdist-3.8[${PYTHON_USEDEP}]
 		>=dev-python/time-machine-2.13[${PYTHON_USEDEP}]
@@ -249,6 +238,7 @@ EPYTEST_DESELECT=(
 	src/documents/tests/test_workflows.py::TestWebhookSend::test_send_webhook_data_or_json
 	# needs pillow HEIF support (ocrmypdf[heic] extra, not packaged)
 	src/paperless/tests/parsers/test_tesseract_parser.py::TestParserFileTypes::test_heic
+	"src/paperless/tests/parsers/test_tesseract_parser.py::TestGetThumbnail::test_image_without_archive_has_image_thumbnail[heic]"
 )
 
 # Upstream pytest config (pyproject.toml [tool.pytest]) applies: pythonpath=src,
@@ -266,9 +256,8 @@ src_test() {
 	local -x PAPERLESS_DATA_DIR="${T}/data"
 	local -x PAPERLESS_MEDIA_ROOT="${T}/media"
 	local -x PAPERLESS_CONSUMPTION_DIR="${T}/consume"
-	local -x PAPERLESS_CONVERT_TMPDIR="${T}/convert-tmp"
-	# Tests exercise audit history regardless of the runtime audit USE flag;
-	# django-auditlog is provided by TEST_DEPEND.
+	# Tests exercise audit history regardless of the runtime audit USE flag.
+	local -x PAPERLESS_AUDIT_LOG_ENABLED=true
 	local -x PAPERLESS_AUDIT_LOG_ENABLED=true
 	# test_compression_middleware.py imports StreamAwareCompressionMiddleware
 	# directly; the optional-compression patch only defines it when compression
@@ -279,15 +268,6 @@ src_test() {
 	# flags; tests run against upstream defaults (AI off) — the AI tests set
 	# their own settings via override_settings.
 	local -x PAPERLESS_AI_ENABLED=false
-	# Seed the tiktoken encodings the AI tests tokenize with (see SRC_URI).
-	slonko_test_seed_tiktoken_cache "${T}"/tiktoken-cache <<-EOF
-		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/vocab.bpe|tiktoken-gpt2-vocab.bpe
-		https://openaipublic.blob.core.windows.net/gpt-2/encodings/main/encoder.json|tiktoken-gpt2-encoder.json
-		https://openaipublic.blob.core.windows.net/encodings/r50k_base.tiktoken|tiktoken-r50k_base.tiktoken
-		https://openaipublic.blob.core.windows.net/encodings/p50k_base.tiktoken|tiktoken-p50k_base.tiktoken
-		https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken|tiktoken-cl100k_base.tiktoken
-		https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken|tiktoken-o200k_base.tiktoken
-	EOF
 	epytest
 }
 

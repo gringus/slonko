@@ -1,0 +1,45 @@
+--- a/src/paperless/middleware.py
++++ b/src/paperless/middleware.py
+@@ -1,23 +1,28 @@
+ from asgiref.sync import iscoroutinefunction
+ from asgiref.sync import markcoroutinefunction
+-from compression_middleware.middleware import CompressionMiddleware
+ from django.conf import settings
+ 
+ from paperless import version
++from paperless.settings.parsers import get_bool_from_env
+ 
+-
+-class StreamAwareCompressionMiddleware(CompressionMiddleware):
+-    """
+-    Bypasses compression for server-sent streams (text/event-stream).
+-
+-    See https://github.com/friedelwolff/django-compression-middleware/pull/7
+-    """
+-
+-    def process_response(self, request, response):
+-        content_type = response.headers.get("Content-Type", "")
+-        if content_type.startswith("text/event-stream"):
+-            return response
+-        return super().process_response(request, response)
++# compression_middleware is an optional dependency (Gentoo USE=compression);
++# StreamAwareCompressionMiddleware is only defined when PAPERLESS_ENABLE_COMPRESSION
++# is set, matching the MIDDLEWARE insertion in paperless.settings
++if get_bool_from_env("PAPERLESS_ENABLE_COMPRESSION", "yes"):
++    from compression_middleware.middleware import CompressionMiddleware
++
++    class StreamAwareCompressionMiddleware(CompressionMiddleware):
++        """
++        Bypasses compression for server-sent streams (text/event-stream).
++
++        See https://github.com/friedelwolff/django-compression-middleware/pull/7
++        """
++
++        def process_response(self, request, response):
++            content_type = response.headers.get("Content-Type", "")
++            if content_type.startswith("text/event-stream"):
++                return response
++            return super().process_response(request, response)
+ 
+ 
+ class ApiVersionMiddleware:
