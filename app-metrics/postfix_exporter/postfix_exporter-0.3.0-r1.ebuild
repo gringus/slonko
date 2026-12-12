@@ -15,8 +15,8 @@ SRC_URI="
 LICENSE="Apache-2.0 BSD MIT"
 SLOT="0"
 KEYWORDS="~amd64"
-IUSE="docker systemd"
-RESTRICT+=" test"
+IUSE="docker systemd test"
+RESTRICT="!test? ( test )"
 
 RDEPEND="
 	acct-group/postfix_exporter
@@ -28,6 +28,12 @@ DEPEND="${RDEPEND}
 
 src_compile() {
 	ego build -tags "$(usex systemd '' 'nosystemd') $(usex docker '' 'nodocker')" -v -o bin/${PN}
+}
+
+src_test() {
+	# The docker/journal tests run against in-repo fakes, so the suite needs
+	# no live services; the build tags drop the backends just like src_compile.
+	ego test -tags "$(usex systemd '' 'nosystemd') $(usex docker '' 'nodocker')" ./...
 }
 
 src_install() {

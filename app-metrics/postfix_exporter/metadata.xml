@@ -5,6 +5,9 @@
 		<email>marcin.deranek@slonko.net</email>
 		<name>Marcin Deranek</name>
 	</maintainer>
+	<use>
+		<flag name="docker">Build support for the Docker log source (reads container logs via the Docker API)</flag>
+	</use>
 	<upstream>
 		<bugs-to>https://github.com/kumina/postfix_exporter/issues</bugs-to>
 		<remote-id type="github">kumina/postfix_exporter</remote-id>
