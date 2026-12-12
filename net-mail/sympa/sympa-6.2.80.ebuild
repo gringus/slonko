@@ -31,6 +31,9 @@ KEYWORDS="~amd64 ~x86"
 IUSE="clamav compat dkim fastcgi ldap mysql nls postgres soap +sqlite ssl"
 REQUIRED_USE="|| ( mysql postgres sqlite )"
 
+# No test phase: upstream t/*.t is a prove suite needing unpackaged cpan
+# modules plus LDAP/SQLite service backends.
+
 ACCT_DEPEND="
 	acct-group/sympa
 	acct-user/sympa

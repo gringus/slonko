@@ -22,6 +22,8 @@ SLOT="0"
 REQUIRED_USE="${LUA_REQUIRED_USE}"
 IUSE="+lua_targets_luajit"
 
+# No test phase: upstream tests run via the OpenResty (resty) harness.
+
 RDEPEND="
 	${LUA_DEPS}
 	dev-libs/openssl:0

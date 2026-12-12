@@ -18,6 +18,9 @@ LICENSE="MPL-2.0"
 SLOT="0"
 KEYWORDS="~amd64"
 
+# No test phase: the upstream suite runs a live Apache Tika via pytest-docker
+# + docker-compose, and its niquests backend is unpackaged.
+
 RDEPEND="
 	>=dev-python/anyio-4.12[${PYTHON_USEDEP}]
 	<dev-python/anyio-5[${PYTHON_USEDEP}]
