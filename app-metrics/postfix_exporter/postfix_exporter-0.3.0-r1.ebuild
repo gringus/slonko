@@ -1,4 +1,4 @@
-# Copyright 1999-2025 Gentoo Authors
+# Copyright 1999-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
@@ -21,10 +21,9 @@ RESTRICT="!test? ( test )"
 RDEPEND="
 	acct-group/postfix_exporter
 	acct-user/postfix_exporter
-"
-DEPEND="${RDEPEND}
 	systemd? ( sys-apps/systemd )
 "
+DEPEND="${RDEPEND}"
 
 src_compile() {
 	ego build -tags "$(usex systemd '' 'nosystemd') $(usex docker '' 'nodocker')" -v -o bin/${PN}
