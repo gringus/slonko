@@ -18,3 +18,9 @@ SLOT="0"
 KEYWORDS="~amd64"
 
 RDEPEND="dev-python/docker[${PYTHON_USEDEP}]"
+
+# The sdist's only test module (tests/test_utils.py) exercises pure helpers
+# with docker's model classes; the upstream CI's docker-based suites are not
+# shipped in the sdist.
+EPYTEST_PLUGINS=( )
+distutils_enable_tests pytest
