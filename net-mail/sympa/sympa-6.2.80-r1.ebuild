@@ -103,6 +103,12 @@ DEPEND="${RDEPEND}
 	sys-devel/gettext
 	"
 
+# https://github.com/Perl-CGI/CGI/pull/267: CGI.pm >= 4.66 dies on invalid
+# cookie domains; wwsympa passes the HTTP_HOST IP literal to CGI::Cookie
+# when the Host does not match cookie_domain, crashing the single-process
+# FastCGI on any request served via the server's IP address.
+PATCHES=( "${FILESDIR}/${P}-ip-cookie-domain.patch" )
+
 src_prepare() {
 	default
 	# Override defaults for certain options, so
