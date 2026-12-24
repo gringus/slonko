@@ -18,7 +18,7 @@ HOMEPAGE="
 LICENSE="BSD-2"
 SLOT="0"
 KEYWORDS="~amd64"
-#PROPERTIES="test_network"
+PROPERTIES="test? ( test_network )"
 
 # yt-dlp hardcodes the range of curl_cffi versions it will import and silently
 # disables --impersonate when the installed version is outside it. Support for
