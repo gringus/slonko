@@ -16,8 +16,14 @@ LICENSE="Apache-2.0 BSD CC-BY-4.0 LGPL-3 MIT MPL-2.0"
 SLOT="0"
 KEYWORDS="~amd64"
 
+# pypdfium2 generates its bindings from the installed pdfium headers via
+# ctypesgen at build time and records the detected version (SONAME/pkg-config),
+# so any pdfium >= the release's pinned build works; the floor blocks pdfium
+# builds too old for 5.16.x's API expectations. The := operator (with pdfium's
+# version subslot) triggers a rebuild — and thus binding regeneration — on
+# every pdfium change, since pdfium makes no ABI stability guarantees.
 RDEPEND="
-	~app-text/pdfium-8076
+	>=app-text/pdfium-8216:=
 "
 BDEPEND="
 	test? (
