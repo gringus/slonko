@@ -67,6 +67,11 @@ fetch() {
 src_unpack() {
 	# pdfium
 	git-r3_src_unpack
+	# abseil 56722f9e (the DEPS pin) miscompiles with GCC 16 + -march=native
+	# on VPCLMUL-capable CPUs (brace-init to a vector type in PclmulStream);
+	# pin the fixed abseil revision carried by chromium/8240's DEPS.
+	sed -i "/'abseil_revision':/c\\  'abseil_revision': '2ff965e713ee3f268495ae3f07e45611837d4810'," \
+		"${S}"/DEPS || die
 	# build
 	fetch "${CHROMIUM_REPO}/chromium/src/build" build build
 	# abseil-cpp
