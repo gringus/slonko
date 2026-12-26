@@ -6,7 +6,7 @@ EAPI=8
 DESCRIPTION="Google's PDF rendering engine (standalone source build)"
 HOMEPAGE="https://pdfium.googlesource.com"
 
-inherit git-r3 ninja-utils
+inherit flag-o-matic git-r3 ninja-utils
 
 # Latest chromium version
 CHROMIUM_VERSION="161.0.${PV}.0"
@@ -47,6 +47,7 @@ RDEPEND="${DEPEND}"
 PATCHES=(
 	"${FILESDIR}"/pdfium-8216-public_headers.patch
 	"${FILESDIR}"/shared_library.patch
+	"${FILESDIR}"/pdfium-8216-abseil-crc-vpclmul.patch
 )
 
 CHROMIUM_REPO="https://chromium.googlesource.com"
@@ -67,11 +68,6 @@ fetch() {
 src_unpack() {
 	# pdfium
 	git-r3_src_unpack
-	# abseil 56722f9e (the DEPS pin) miscompiles with GCC 16 + -march=native
-	# on VPCLMUL-capable CPUs (brace-init to a vector type in PclmulStream);
-	# pin the fixed abseil revision carried by chromium/8240's DEPS.
-	sed -i "/'abseil_revision':/c\\  'abseil_revision': '2ff965e713ee3f268495ae3f07e45611837d4810'," \
-		"${S}"/DEPS || die
 	# build
 	fetch "${CHROMIUM_REPO}/chromium/src/build" build build
 	# abseil-cpp
@@ -137,8 +133,7 @@ src_prepare() {
 src_configure() {
 	# https://crbug.com/402282789 - GCC fp-contract breaks PDFium rendering
 	# (mirrors pypdfium2's setupsrc/build_native.py).
-	local -x CPPFLAGS="-ffp-contract=off ${CPPFLAGS}"
-
+	append-cppflags -ffp-contract=off
 	echo "build_with_chromium = false" > "${S}"/build/config/gclient_args.gni
 	echo "checkout_libpng = true" >> "${S}"/build/config/gclient_args.gni
 

@@ -1,0 +1,14 @@
+--- a/third_party/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc
++++ b/third_party/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc
+@@ -1009,7 +1009,10 @@
+       PclmulStream(V128* partialCRC) const {
+     if constexpr (pclmul_stream_type == PclmulStreamType::NONE ||
+                   (kIsVpclmul && kVpclmulBytes == 0)) {
+-      return {};
++      // GCC's C++ frontend cannot brace-initialize GNU vector types.
++      PclmulProduct<kVpclmulBytes> zero;
++      __builtin_memset(&zero, 0, sizeof(zero));
++      return zero;
+     } else if constexpr (kIsVpclmul && kVpclmulBytes == 32) {
+       return Pclmul32BytesVpclmul(reinterpret_cast<V256*>(partialCRC));
+     } else {
