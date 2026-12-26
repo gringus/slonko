@@ -21,6 +21,12 @@ SRC_URI="
 		-> ${P}-mupdf.tar.gz
 	https://files.pythonhosted.org/packages/1d/fc/716c1e62e512ef1c160e7984a73a5fc7df45166f2ff3f254e71c58076f7c/libclang-${LIBCLANG_PV}-py2.py3-none-manylinux2010_x86_64.whl
 		-> ${P}-libclang-${LIBCLANG_PV}.whl
+	test? (
+		https://github.com/user-attachments/files/20862923/test_4457_a.pdf
+			-> ${P}-test_4457_a.pdf
+		https://github.com/user-attachments/files/20862922/test_4457_b.pdf
+			-> ${P}-test_4457_b.pdf
+	)
 "
 
 LICENSE="AGPL-3"
@@ -36,6 +42,7 @@ BDEPEND="
 		dev-python/mypy[${PYTHON_USEDEP}]
 		dev-python/pandas[${PYTHON_USEDEP}]
 		dev-python/pillow[lcms,${PYTHON_USEDEP}]
+		dev-python/pymupdf-fonts[${PYTHON_USEDEP}]
 		dev-python/psutil[${PYTHON_USEDEP}]
 	)
 "
@@ -46,8 +53,6 @@ EPYTEST_IGNORE=(
 	tests/test_flake8.py
 	tests/test_pylint.py
 	tests/test_codespell.py
-	# needs pymupdf-fonts
-	tests/test_font.py
 	# needs the tesseract CLI and its trained data
 	tests/test_tesseract.py
 )
@@ -65,8 +70,6 @@ EPYTEST_DESELECT=(
 	tests/test_release.py::test_release_bug_template
 	tests/test_spikes.py::test_spikes
 	tests/test_typing.py::test_py_typed
-	# needs pymupdf-fonts
-	tests/test_general.py::test_subset_fonts
 )
 distutils_enable_tests pytest
 
@@ -86,6 +89,14 @@ src_prepare() {
 	# only the semantically required NDEBUG define.
 	sed -i -e '/^else ifeq (\$(build),release)/,/^else ifeq (\$(build),small)/ { s/^  CFLAGS += -pipe -O2 -DNDEBUG$/  CFLAGS += -DNDEBUG/; /^  LDFLAGS += \$(LDREMOVEUNREACH) -Wl,-s$/d }' \
 		"${WORKDIR}/mupdf-${MUPDF_PV}-source/Makerules" || die
+
+	if use test; then
+		# Pre-seed the test_4457 PDFs so util.download() skips its network
+		# fetch (it uses tests/cache/ and skips existing files).
+		mkdir -p "${S}"/tests/cache || die
+		cp "${DISTDIR}"/${P}-test_4457_a.pdf "${S}"/tests/cache/test_4457_a.pdf || die
+		cp "${DISTDIR}"/${P}-test_4457_b.pdf "${S}"/tests/cache/test_4457_b.pdf || die
+	fi
 }
 
 python_compile() {
