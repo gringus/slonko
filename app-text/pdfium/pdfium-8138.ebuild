@@ -8,7 +8,7 @@ HOMEPAGE="https://pdfium.googlesource.com"
 
 inherit git-r3 ninja-utils
 
-# Latest chrium version
+# Latest chromium version
 CHROMIUM_VERSION="159.0.${PV}.0"
 TEST_FONT="cd96fc55dc243f6c6f4cb63ad117cad6cd48dceb"
 
@@ -47,7 +47,7 @@ DEPEND="
 "
 RDEPEND="${DEPEND}"
 PATCHES=(
-	"${FILESDIR}"/public_headers.patch
+	"${FILESDIR}"/pdfium-8138-public_headers.patch
 	"${FILESDIR}"/shared_library.patch
 )
 
@@ -197,6 +197,7 @@ src_install() {
 
 	dodir /usr/$(get_libdir)/pkgconfig
 	sed \
+		-e "s/@LIBDIR@/$(get_libdir)/" \
 		-e "s/@VERSION@/${CHROMIUM_VERSION}/" \
 		"${FILESDIR}"/libpdfium.pc.in > "${ED}/usr/$(get_libdir)/pkgconfig/libpdfium.pc" || die
 }

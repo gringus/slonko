@@ -8,18 +8,18 @@ HOMEPAGE="https://pdfium.googlesource.com"
 
 inherit git-r3 ninja-utils
 
-# Latest chrium version
-CHROMIUM_VERSION="151.0.${PV}.0"
+# Latest chromium version
+CHROMIUM_VERSION="161.0.${PV}.0"
 TEST_FONT="cd96fc55dc243f6c6f4cb63ad117cad6cd48dceb"
 
 EGIT_REPO_URI="https://pdfium.googlesource.com/pdfium.git"
 EGIT_BRANCH="chromium/${PV}"
-EGIT_COMMIT="8ca5b735df4263f43c830479b78213854a392c22"
+EGIT_COMMIT="5f9b5daac01fad24c0d6604d120922ce10a7b910"
 
 SRC_URI="test? ( https://chromium-fonts.storage.googleapis.com/${TEST_FONT} -> chromium-testfonts-${TEST_FONT}.tar.gz )"
 
 LICENSE="BSD"
-SLOT="0"
+SLOT="0/${PV}"
 KEYWORDS="~amd64"
 IUSE="test"
 RESTRICT="!test? ( test )"
@@ -45,7 +45,7 @@ DEPEND="
 "
 RDEPEND="${DEPEND}"
 PATCHES=(
-	"${FILESDIR}"/public_headers.patch
+	"${FILESDIR}"/pdfium-8216-public_headers.patch
 	"${FILESDIR}"/shared_library.patch
 )
 
@@ -73,6 +73,8 @@ src_unpack() {
 	fetch "${CHROMIUM_REPO}/chromium/src/third_party/abseil-cpp" third_party/abseil-cpp abseil
 	# dragonbox
 	fetch "${CHROMIUM_REPO}/external/github.com/jk-jeon/dragonbox" third_party/dragonbox/src dragonbox
+	# highway
+	fetch "${CHROMIUM_REPO}/external/github.com/google/highway" third_party/highway/src highway
 
 	if use test; then
 		# gtest
@@ -117,18 +119,61 @@ src_prepare() {
 			-e '/\/\/third_party\/simdutf/d' \
 			"${S}"/testing/BUILD.gn || die
 	fi
+
+	# Drop the libjpeg_turbo headers dep: gn refuses to generate without
+	# third_party/libjpeg_turbo/BUILD.gn, but the target is a headers-only
+	# source_set and jpeg_common.h spells its includes system-style
+	# (<jpeglib.h>), which media-libs/libjpeg-turbo already provides. Active
+	# on Linux whenever pdf_enable_rust_jpeg is false (our config).
+	sed -i '/third_party\/libjpeg_turbo:libjpeg_headers/d' \
+		"${S}"/core/fxcodec/BUILD.gn || die
 }
 
 src_configure() {
+	# https://crbug.com/402282789 - GCC fp-contract breaks PDFium rendering
+	# (mirrors pypdfium2's setupsrc/build_native.py).
+	local -x CPPFLAGS="-ffp-contract=off ${CPPFLAGS}"
+
 	echo "build_with_chromium = false" > "${S}"/build/config/gclient_args.gni
+	echo "checkout_libpng = true" >> "${S}"/build/config/gclient_args.gni
+
+	# Custom GCC toolchain honoring the user's *FLAGS from the environment
+	# (mirrors pypdfium2's setupsrc/build_native.py).
+	mkdir -p "${S}"/build/toolchain/linux/custom || die
+	cat > "${S}"/build/toolchain/linux/custom/BUILD.gn <<- EOF || die
+		import("//build/toolchain/gcc_toolchain.gni")
+
+		gcc_toolchain("default") {
+			cc = "gcc"
+			cxx = "g++"
+			ld = cxx
+
+			ar = "ar"
+			nm = "nm"
+			readelf = "readelf"
+
+			extra_cflags = getenv("CFLAGS")
+			extra_cppflags = getenv("CPPFLAGS")
+			extra_cxxflags = getenv("CXXFLAGS")
+			extra_ldflags = getenv("LDFLAGS")
+
+			toolchain_args = {
+				current_cpu = current_cpu
+				current_os = current_os
+			}
+		}
+	EOF
 
 	# Define GN build arguments
 	local gn_args=(
 		"is_clang=false"
 		"use_lld=false"
 		"is_debug=false"
+		"pdf_enable_brotli=false"
 		"pdf_enable_v8=false"
 		"pdf_enable_xfa=false"
+		"pdf_enable_rust_png=false"
+		"pdf_use_libyuv=false"
 		"is_component_build=false"
 		"pdf_is_standalone=true"
 		"treat_warnings_as_errors=false"
@@ -140,13 +185,14 @@ src_configure() {
 		"use_sysroot=false"
 		"use_system_freetype=true"
 		"pdf_bundle_freetype=false"
-		"use_siso=false"
 		"use_system_harfbuzz=true"
 		"use_system_lcms2=true"
 		"use_system_libjpeg=true"
 		"use_system_libopenjpeg2=true"
 		"use_system_libpng=true"
 		"use_system_zlib=true"
+		"custom_toolchain=\"//build/toolchain/linux/custom:default\""
+		"host_toolchain=\"//build/toolchain/linux/custom:default\""
 	)
 	# Generate build files using GN
 	gn gen out/Release --args="${gn_args[*]}" || die
@@ -184,6 +230,7 @@ src_install() {
 
 	dodir /usr/$(get_libdir)/pkgconfig
 	sed \
+		-e "s/@LIBDIR@/$(get_libdir)/" \
 		-e "s/@VERSION@/${CHROMIUM_VERSION}/" \
 		"${FILESDIR}"/libpdfium.pc.in > "${ED}/usr/$(get_libdir)/pkgconfig/libpdfium.pc" || die
 }
