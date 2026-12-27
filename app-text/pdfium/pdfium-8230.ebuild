@@ -9,14 +9,18 @@ HOMEPAGE="https://pdfium.googlesource.com"
 inherit flag-o-matic git-r3 ninja-utils
 
 # Latest chromium version
-CHROMIUM_VERSION="161.0.${PV}.0"
+CHROMIUM_VERSION="162.0.${PV}.0"
 TEST_FONT="cd96fc55dc243f6c6f4cb63ad117cad6cd48dceb"
+RUST_TOOLCHAIN="rust-toolchain-b8794ab3b96cbe1cd0698ecec35b7ffcedc9e995-1-llvmorg-24-init-22876-g87a9299d.tar.xz"
 
 EGIT_REPO_URI="https://pdfium.googlesource.com/pdfium.git"
 EGIT_BRANCH="chromium/${PV}"
-EGIT_COMMIT="5f9b5daac01fad24c0d6604d120922ce10a7b910"
+EGIT_COMMIT="2be387ab2df44893ceeafda0a692c20c48bad941"
 
-SRC_URI="test? ( https://chromium-fonts.storage.googleapis.com/${TEST_FONT} -> chromium-testfonts-${TEST_FONT}.tar.gz )"
+SRC_URI="
+	https://storage.googleapis.com/chromium-browser-clang/Linux_x64/${RUST_TOOLCHAIN} -> ${P}-rust-toolchain.tar.xz
+	test? ( https://chromium-fonts.storage.googleapis.com/${TEST_FONT} -> chromium-testfonts-${TEST_FONT}.tar.gz )
+"
 
 LICENSE="BSD"
 SLOT="0/${PV}"
@@ -39,15 +43,14 @@ DEPEND="
 	media-libs/harfbuzz
 	media-libs/lcms
 	media-libs/libjpeg-turbo
-	media-libs/libpng
 	media-libs/openjpeg
 	virtual/zlib
 "
 RDEPEND="${DEPEND}"
 PATCHES=(
-	"${FILESDIR}"/pdfium-8216-public_headers.patch
+	"${FILESDIR}"/pdfium-public_headers.patch
 	"${FILESDIR}"/shared_library.patch
-	"${FILESDIR}"/pdfium-8216-abseil-crc-vpclmul.patch
+	"${FILESDIR}"/pdfium-8230-abseil-crc-vpclmul.patch
 )
 
 CHROMIUM_REPO="https://chromium.googlesource.com"
@@ -76,6 +79,12 @@ src_unpack() {
 	fetch "${CHROMIUM_REPO}/external/github.com/jk-jeon/dragonbox" third_party/dragonbox/src dragonbox
 	# highway
 	fetch "${CHROMIUM_REPO}/external/github.com/google/highway" third_party/highway/src highway
+	# rust crates (png codec, cxx bindings) - required since pdfium 8218
+	fetch "${CHROMIUM_REPO}/chromium/src/third_party/rust" third_party/rust rust
+
+	# chromium's prebuilt rust toolchain (nightly rustc, bindgen, custom std)
+	mkdir -p "${S}"/third_party/rust-toolchain || die
+	( cd "${S}"/third_party/rust-toolchain && unpack ${P}-rust-toolchain.tar.xz ) || die
 
 	if use test; then
 		# gtest
@@ -135,7 +144,6 @@ src_configure() {
 	# (mirrors pypdfium2's setupsrc/build_native.py).
 	append-cppflags -ffp-contract=off
 	echo "build_with_chromium = false" > "${S}"/build/config/gclient_args.gni
-	echo "checkout_libpng = true" >> "${S}"/build/config/gclient_args.gni
 
 	# Custom GCC toolchain honoring the user's *FLAGS from the environment
 	# (mirrors pypdfium2's setupsrc/build_native.py).
@@ -172,8 +180,8 @@ src_configure() {
 		"pdf_enable_brotli=false"
 		"pdf_enable_v8=false"
 		"pdf_enable_xfa=false"
-		"pdf_enable_rust_png=false"
 		"pdf_use_libyuv=false"
+		"enable_rust=true"
 		"is_component_build=false"
 		"pdf_is_standalone=true"
 		"treat_warnings_as_errors=false"
@@ -189,7 +197,6 @@ src_configure() {
 		"use_system_lcms2=true"
 		"use_system_libjpeg=true"
 		"use_system_libopenjpeg2=true"
-		"use_system_libpng=true"
 		"use_system_zlib=true"
 		"custom_toolchain=\"//build/toolchain/linux/custom:default\""
 		"host_toolchain=\"//build/toolchain/linux/custom:default\""

@@ -1,7 +1,7 @@
 --- a/third_party/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc
 +++ b/third_party/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc
-@@ -1009,7 +1009,10 @@
-       PclmulStream(V128* partialCRC) const {
+@@ -1082,7 +1082,10 @@
+   PclmulStream(V128* partialCRC) {
      if constexpr (pclmul_stream_type == PclmulStreamType::NONE ||
                    (kIsVpclmul && kVpclmulBytes == 0)) {
 -      return {};
