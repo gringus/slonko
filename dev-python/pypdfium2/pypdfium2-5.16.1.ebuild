@@ -18,15 +18,13 @@ KEYWORDS="~amd64"
 
 # pypdfium2 generates its bindings from the installed pdfium headers via
 # ctypesgen at build time and records the detected version (SONAME/pkg-config),
-# so any pdfium >= the release's pinned build works; the floor blocks pdfium
-# builds too old for 5.16.x's API expectations (pypdfium2 5.16.1's own source
-# build pin is SBUILD_NATIVE_PIN = 8216 in setupsrc/base.py; record.json's
-# 8230 is the pdfium-binaries build, and pdfium >= 8218 mandates a Rust
-# toolchain - unbuildable in this overlay). The := operator (with pdfium's
+# so any pdfium >= the release's pinned build works; the floor matches the
+# release's record.json (pdfium-binaries 8230, provided by app-text/pdfium-8230
+# in this overlay with its rust png codec enabled). The := operator (with pdfium's
 # version subslot) triggers a rebuild — and thus binding regeneration — on
 # every pdfium change, since pdfium makes no ABI stability guarantees.
 RDEPEND="
-	>=app-text/pdfium-8216:=
+	>=app-text/pdfium-8230:=
 "
 BDEPEND="
 	test? (
