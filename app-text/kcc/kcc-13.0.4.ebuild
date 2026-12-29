@@ -19,7 +19,7 @@ KEYWORDS="~amd64"
 # PySide6 is imported unconditionally, even by the CLI (i18n) - a gui USE
 # split would be dishonest.
 RDEPEND="
-	app-arch/7zip[symlink]
+	app-arch/7zip[symlink,rar]
 	dev-python/natsort[${PYTHON_USEDEP}]
 	dev-python/numpy[${PYTHON_USEDEP}]
 	dev-python/packaging[${PYTHON_USEDEP}]
