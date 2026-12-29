@@ -1,0 +1,243 @@
+# Copyright 2026 Gentoo Authors
+# Distributed under the terms of the GNU General Public License v2
+
+EAPI=8
+
+CRATES="
+	adler2@2.0.1
+	ahash@0.8.12
+	aho-corasick@1.1.4
+	aligned@0.4.3
+	aligned-vec@0.6.4
+	anstream@1.0.0
+	anstyle@1.0.14
+	anstyle-parse@1.0.0
+	anstyle-query@1.1.5
+	anstyle-wincon@3.0.11
+	anyhow@1.0.104
+	arbitrary@1.4.2
+	arg_enum_proc_macro@0.3.4
+	arrayvec@0.7.6
+	as-slice@0.2.1
+	autocfg@1.5.0
+	av-scenechange@0.14.1
+	av1-grain@0.2.5
+	avif-serialize@0.8.9
+	bit_field@0.10.3
+	bitflags@2.11.1
+	bitstream-io@4.10.0
+	built@0.8.0
+	bumpalo@3.20.2
+	bytemuck@1.25.0
+	byteorder-lite@0.1.0
+	cc@1.2.61
+	cfg-if@1.0.4
+	cfg_aliases@0.2.2
+	clap@4.6.1
+	clap_builder@4.6.0
+	clap_derive@4.6.1
+	clap_lex@1.1.0
+	color_quant@1.1.0
+	colorchoice@1.0.5
+	const-str@0.3.2
+	const-str-proc-macro@0.3.2
+	convert_case@0.6.0
+	crc32fast@1.5.0
+	crossbeam-deque@0.8.6
+	crossbeam-epoch@0.9.21
+	crossbeam-utils@0.8.21
+	crunchy@0.2.4
+	cssparser@0.33.0
+	cssparser@0.36.0
+	cssparser-color@0.1.0
+	cssparser-macros@0.6.1
+	data-encoding@2.11.0
+	derive_more@2.1.1
+	derive_more-impl@2.1.1
+	dtoa@1.0.11
+	dtoa-short@0.3.5
+	ego-tree@0.11.0
+	either@1.15.0
+	equator@0.4.2
+	equator-macro@0.4.2
+	equivalent@1.0.2
+	exr@1.74.0
+	fastrand@2.4.1
+	fax@0.2.7
+	fdeflate@0.3.7
+	find-msvc-tools@0.1.9
+	flate2@1.1.9
+	getopts@0.2.24
+	getrandom@0.3.4
+	getrandom@0.4.3
+	gif@0.14.2
+	half@2.7.1
+	hashbrown@0.17.0
+	heck@0.5.0
+	html5ever@0.39.0
+	image@0.25.9
+	image-webp@0.2.4
+	imgref@1.12.1
+	indexmap@2.14.0
+	interpolate_name@0.2.4
+	is_terminal_polyfill@1.70.2
+	itertools@0.10.5
+	itertools@0.14.0
+	itoa@1.0.18
+	jobserver@0.1.34
+	js-sys@0.3.98
+	lazy_static@1.5.0
+	lebe@0.5.3
+	libc@0.2.186
+	libfuzzer-sys@0.4.12
+	lightningcss@1.0.0-alpha.71
+	lightningcss-derive@1.0.0-alpha.43
+	lock_api@0.4.14
+	log@0.4.29
+	loop9@0.1.5
+	markup5ever@0.39.0
+	maybe-rayon@0.1.1
+	memchr@2.8.0
+	miniz_oxide@0.8.9
+	moxcms@0.7.11
+	new_debug_unreachable@1.0.6
+	nix@0.31.3
+	no_std_io2@0.9.4
+	nom@8.0.0
+	noop_proc_macro@0.3.0
+	num-bigint@0.4.6
+	num-derive@0.4.2
+	num-integer@0.1.46
+	num-rational@0.4.2
+	num-traits@0.2.19
+	once_cell@1.21.4
+	once_cell_polyfill@1.70.2
+	parcel_selectors@0.28.2
+	parking_lot@0.12.5
+	parking_lot_core@0.9.12
+	paste@1.0.15
+	pastey@0.1.1
+	pathdiff@0.2.3
+	phf@0.11.3
+	phf@0.13.1
+	phf_codegen@0.11.3
+	phf_codegen@0.13.1
+	phf_generator@0.11.3
+	phf_generator@0.13.1
+	phf_macros@0.11.3
+	phf_macros@0.13.1
+	phf_shared@0.11.3
+	phf_shared@0.13.1
+	png@0.18.1
+	ppv-lite86@0.2.21
+	precomputed-hash@0.1.1
+	proc-macro2@1.0.106
+	profiling@1.0.18
+	profiling-procmacros@1.0.18
+	pxfm@0.1.29
+	qoi@0.4.1
+	quick-error@2.0.1
+	quick-xml@0.41.0
+	quote@1.0.45
+	r-efi@5.3.0
+	r-efi@6.0.0
+	rand@0.8.6
+	rand@0.9.4
+	rand_chacha@0.9.0
+	rand_core@0.6.4
+	rand_core@0.9.5
+	rav1e@0.8.1
+	ravif@0.12.0
+	rayon@1.12.0
+	rayon-core@1.13.0
+	redox_syscall@0.5.18
+	regex@1.12.3
+	regex-automata@0.4.14
+	regex-syntax@0.8.10
+	rgb@0.8.53
+	roxmltree@0.21.3
+	rustc-hash@2.1.2
+	rustc_version@0.4.1
+	rustversion@1.0.22
+	scopeguard@1.2.0
+	scraper@0.26.0
+	selectors@0.36.1
+	semver@1.0.28
+	serde@1.0.228
+	serde_core@1.0.228
+	serde_derive@1.0.228
+	servo_arc@0.4.3
+	shlex@1.3.0
+	simd-adler32@0.3.9
+	simd_helpers@0.1.0
+	siphasher@1.0.3
+	smallvec@1.15.1
+	stable_deref_trait@1.2.1
+	string_cache@0.9.0
+	string_cache_codegen@0.6.1
+	strsim@0.11.1
+	syn@1.0.109
+	syn@2.0.117
+	tendril@0.5.0
+	thiserror@2.0.18
+	thiserror-impl@2.0.18
+	tiff@0.10.3
+	ttf-parser@0.25.1
+	typed-path@0.13.0
+	unicode-ident@1.0.24
+	unicode-segmentation@1.13.2
+	unicode-width@0.2.2
+	utf-8@0.7.6
+	utf8parse@0.2.2
+	v_frame@0.3.9
+	version_check@0.9.5
+	wasip2@1.0.1+wasi-0.2.4
+	wasm-bindgen@0.2.121
+	wasm-bindgen-macro@0.2.121
+	wasm-bindgen-macro-support@0.2.121
+	wasm-bindgen-shared@0.2.121
+	web_atoms@0.2.4
+	weezl@0.1.12
+	windows-link@0.2.1
+	windows-sys@0.61.2
+	wit-bindgen@0.46.0
+	y4m@0.8.0
+	zerocopy@0.8.48
+	zerocopy-derive@0.8.48
+	zip@9.3.0
+	zopfli@0.8.3
+	zune-core@0.4.12
+	zune-core@0.5.1
+	zune-inflate@0.2.54
+	zune-jpeg@0.4.21
+	zune-jpeg@0.5.15
+"
+
+RUST_MIN_VER="1.88"
+inherit cargo
+
+DESCRIPTION="Kindle MOBI/AZW3 builder for dictionaries, books, and comics"
+HOMEPAGE="https://github.com/open-greek/kindling"
+SRC_URI="
+	https://github.com/open-greek/kindling/archive/v${PV}.tar.gz -> ${P}.gh.tar.gz
+	${CARGO_CRATE_URIS}
+"
+
+LICENSE="MIT"
+# Union of dependency crate licenses (derived with pycargoebuild).
+LICENSE+=" Apache-2.0 BSD-2 BSD ISC MIT MPL-2.0 UoI-NCSA Unicode-3.0"
+SLOT="0"
+KEYWORDS="~amd64"
+IUSE="test"
+RESTRICT="!test? ( test )"
+
+BDEPEND="${RUST_DEPEND}"
+
+src_test() {
+	cargo_src_test
+}
+
+src_install() {
+	cargo_src_install
+	einstalldocs
+}
