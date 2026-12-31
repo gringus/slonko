@@ -18,6 +18,7 @@ KEYWORDS="~amd64"
 DOCS=( README.md )
 
 EPYTEST_PLUGINS=( )
+BDEPEND="test? ( dev-python/django[${PYTHON_USEDEP}] )"
 distutils_enable_tests pytest
 
 src_prepare() {
