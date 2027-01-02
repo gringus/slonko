@@ -4,7 +4,7 @@
 EAPI=8
 
 DISTUTILS_USE_PEP517=setuptools
-PYTHON_COMPAT=( python3_{10..14} )
+PYTHON_COMPAT=( python3_{11..15} )
 
 inherit distutils-r1
 
@@ -34,18 +34,10 @@ BDEPEND="
 
 DOCS=( README.md )
 
-# test/svg/test_svg.py parametrizes over a set, whose iteration order is
-# hash-randomized per process -- pytest-xdist then aborts with "Different
-# tests were collected between gw0 and gwN". Sort it; also worth an upstream
-# report (blocks xdist for all fpdf2 users).
-PATCHES=(
-	"${FILESDIR}/${P}-xdist-param-order.patch"
-)
-
 EPYTEST_PLUGINS=( )
 EPYTEST_XDIST=1
 EPYTEST_IGNORE=(
-	# Requires dev-python/camelot-py
+	# Requires dev-python/camelot-py (and pandas/tabula-py)
 	test/table/test_table_extraction.py
 )
 EPYTEST_DESELECT=(
